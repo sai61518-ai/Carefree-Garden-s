@@ -27,6 +27,7 @@ const md=d=>+d.slice(5,7)+"/"+ +d.slice(8);
 // 週末與國定假日順延（依行政院辦公日曆表；2028 年起只判斷週末）
 const HOL=new Set("2026-10-26 2026-12-25 2027-01-01 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-03-01 2027-04-05 2027-04-06 2027-04-30 2027-06-09 2027-09-15 2027-09-28 2027-10-11 2027-10-25 2027-12-24 2027-12-31".split(" "));
 const workday=d=>{while([0,6].includes(new Date(d+"T12:00").getDay())||HOL.has(d))d=nextDay(d);return d};
+window.workday=workday;
 // 上期已刷：記在卡片上，只算進指定的那一期
 const bill0=bill;bill=function(c,k){const b=bill0(c,k);if(c.prev&&c.prevEnd===b.end){b.total+=c.prev;b.rows=[{d:b.end,n:"上期已刷（補登）",a:c.prev},...b.rows]}return b};
 const pin=document.createElement("input");pin.id="cprev";pin.type="number";pin.inputMode="decimal";pin.min="0";pin.placeholder="上期已刷金額（選填）";$("cadd").before(pin);
@@ -72,7 +73,31 @@ function drill(){for(const box of $("cats").children){const head=box.querySelect
  head.style.cursor="pointer";head.setAttribute("role","button");head.tabIndex=0;
  head.onclick=()=>{opened.has(c)?opened.delete(c):opened.add(c);show()};head.onkeydown=e=>{if(e.key==="Enter")head.click()};
  box.append(det);show()}}
-const base=money_page;money_page=function(){base();draw();drill()};
+// 支出分類：清單／圓餅圖切換
+const COL=["#2a78d6","#e8773d","#2f9e6b","#d9534f","#8a63c9","#e0a81c","#d6589a","#3aa9b5","#8b6b4a","#7a8794"];
+let pieOn=false;try{pieOn=localStorage.getItem("temple-pie")==="1"}catch(e){}
+const sw=el("div","","row"),pbox=el("div","","");
+const tabs=[["清單",false],["圓餅圖",true]].map(([n,v])=>{const b=el("button",n);b.onclick=()=>{pieOn=v;try{localStorage.setItem("temple-pie",v?"1":"0")}catch(e){}pie()};sw.append(b);return[b,v]});
+$("cats").before(sw,pbox);
+function pie(){
+ for(const[b,v]of tabs){const on=v===pieOn;b.setAttribute("aria-pressed",on);b.style.background=on?"#1f4c9a":"";b.style.color=on?"#fff":""}
+ const g={};month($("mon").value).filter(x=>x.io==="支出").forEach(x=>g[x.c]=(g[x.c]||0)+x.a);
+ const list=Object.entries(g).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]),sum=list.reduce((s,e)=>s+e[1],0);
+ $("cats").hidden=pieOn;pbox.hidden=!pieOn;pbox.replaceChildren();
+ if(!pieOn)return;
+ if(!sum){pbox.append(el("p","有支出後會顯示各分類占比。"));return}
+ const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
+ svg.setAttribute("viewBox","0 0 200 200");svg.setAttribute("role","img");svg.setAttribute("aria-label","支出分類圓餅圖");
+ svg.style.cssText="display:block;width:220px;height:220px;margin:8px auto;background:none;border:0";
+ let a=-Math.PI/2;const pt=(r,t)=>(100+r*Math.cos(t)).toFixed(2)+" "+(100+r*Math.sin(t)).toFixed(2);
+ list.forEach(([c,v],i)=>{const d=v/sum*Math.PI*2,p=document.createElementNS(NS,list.length===1?"circle":"path");
+  if(list.length===1){p.setAttribute("cx",100);p.setAttribute("cy",100);p.setAttribute("r",96)}
+  else p.setAttribute("d",`M100 100L${pt(96,a)}A96 96 0 ${d>Math.PI?1:0} 1 ${pt(96,a+d)}Z`);
+  p.style.cssText=`fill:${COL[i%COL.length]};stroke:#fff;stroke-width:2`;svg.append(p);
+  if(v/sum>=.07){const t=document.createElementNS(NS,"text"),m=list.length===1?0:62;t.setAttribute("x",100+m*Math.cos(a+d/2));t.setAttribute("y",100+m*Math.sin(a+d/2)+5);t.setAttribute("text-anchor","middle");t.style.cssText="fill:#fff;font-size:13px;font-weight:700;stroke:none";t.textContent=Math.round(v/sum*100)+"%";svg.append(t)}
+  a+=d});
+ pbox.append(svg,...list.map(([c,v],i)=>{const row=el("div","","it"),l=el("span",""),s=el("i","");s.style.cssText=`display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;background:${COL[i%COL.length]}`;l.append(s,c);row.append(l,el("span",money(v)+"・"+Math.round(v/sum*100)+"%"));return row}),line("合計",money(sum)))}
+const base=money_page;money_page=function(){base();draw();drill();pie()};
 $("mk").onchange=$("mc").onchange=entry;$("xk").onchange=$("xc").onchange=manage;
 $("xmadd").onclick=async()=>{const n=$("xm").value.trim(),io=$("xk").value,list=custom(io);
  if(!n||cats(io).includes(n))return $("xm").focus();
