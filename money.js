@@ -48,7 +48,7 @@ bills=function(){const out=[];for(const c of all("c")){
    ok.onclick=()=>{const v=+inp.value;if(inp.value===""||!(v>=0))return inp.focus();const{id,...card}=c;save(id,{...card,prev:v,prevEnd:b.end})};fix.append(inp,ok);det.append(fix);const del=el("button","移除卡片");del.onclick=()=>{if(del.textContent==="移除卡片")del.textContent="確定移除";else save(c.id,null)};det.append(del)}
   name.onclick=()=>{det.hidden=!det.hidden;name.setAttribute("aria-expanded",!det.hidden)};
   d.append(top,det);out.push(d)}}
- $("bills").replaceChildren(...(out.length?out:[el("p","新增一張卡，記帳時選它付款，帳單就會自動統整。")]))};
+ $("bills").replaceChildren(...(out.length?out:[el("p","到「設定」新增一張卡，記帳時選它付款，帳單就會自動統整。")]))};
 // 修改已記的帳：帶回「記一筆」表單，存回同一筆
 let editing=null;
 const add=$("madd").onclick,label=$("madd").textContent,title=$("madd").closest(".box").querySelector("h3");
