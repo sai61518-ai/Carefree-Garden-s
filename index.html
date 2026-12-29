@@ -165,11 +165,11 @@ const card=el("div","","box");card.append(el("h3","信用卡"),$("cn").closest("
 const msg=el("p","");msg.setAttribute("role","status");addBox.append(msg);
 const nav=el("div","");nav.id="mtabs";
 const st=document.createElement("style");st.textContent="#sum[hidden]{display:none!important}#mtabs{display:flex;gap:6px;margin:8px 0 12px}#mtabs button{flex:1;min-width:0;padding:8px 0;white-space:nowrap}#mtabs button[aria-pressed=true]{background:#1f4c9a;color:#fff}";document.head.append(st);
-const pages=[["記帳",[addBox]],["明細",[sum,list]],["月報",[sum,cats,bills]],["分類",[sub]],["設定",[fix,card,backup]]];
+const pages=[["記帳",[addBox,bills]],["明細",[sum,list]],["月報",[sum,cats]],["分類",[sub]],["設定",[fix,card,backup]]];
 const all=[sum,bills,addBox,sub,fix,cats,list,backup,card];
 function show(i){all.forEach(x=>x.hidden=!pages[i][1].includes(x));[...nav.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));msg.textContent=""}
 pages.forEach(([n],i)=>{const b=el("button",n);b.onclick=()=>show(i);nav.append(b)});
-mon.after(nav);nav.after(sum,addBox,list,cats,bills,sub,fix,card,backup);
+mon.after(nav);nav.after(sum,addBox,bills,list,cats,sub,fix,card,backup);
 m.addEventListener("click",e=>{if(e.target.tagName==="BUTTON"&&e.target.textContent==="修改")show(0)},true);
 const save0=$("madd").onclick;$("madd").onclick=async()=>{const a=$("ma").value,c=$("mc").value,edit=$("madd").textContent==="儲存修改";msg.textContent="";await save0();if(a&&!$("ma").value)msg.textContent=(edit?"已儲存：":"已記下：")+c+" $"+Number(a).toLocaleString()};
 show(0);
