@@ -53,6 +53,7 @@ aside{display:flex;flex-direction:column;gap:14px;justify-content:center}
 #score{margin:0;color:var(--dim);font-size:15px}
 details{border-top:1px solid #43200a44;padding-top:4px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 details ul{margin:0;padding-left:20px;font-size:15px}
+*{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -250,6 +251,13 @@ function tap(i){
   if(sel>=0&&dests.includes(i))return move(sel,i);
   tip=null;if(g.o[i]===g.turn&&i!==sel){sel=i;dests=E.reach(g.o,i)}else{sel=-1;dests=[]}draw()}
 let keys=false;
+// iPhone 快速點兩下會放大畫面，光靠 touch-action 擋不住：擋掉瀏覽器的點擊，手指沒滑動就自己補一次
+{const el=$('board');let at0=null;
+ el.addEventListener('touchstart',e=>{const t=e.touches[0];at0=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
+ el.addEventListener('touchcancel',()=>{at0=null});
+ el.addEventListener('touchend',e=>{if(!e.cancelable)return;e.preventDefault();const t=e.changedTouches[0],p=at0;at0=null;
+  if(p&&!e.touches.length&&Math.hypot(t.clientX-p[0],t.clientY-p[1])<12)el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:t.clientX,clientY:t.clientY}))},{passive:false});
+ document.addEventListener('dblclick',e=>e.preventDefault())}
 $('board').addEventListener('click',e=>{keys=false;const m=$('board').getScreenCTM().inverse(),x=e.clientX*m.a+m.e,y=e.clientY*m.d+m.f;let b=-1,d=62*62;
   XY.forEach((p,i)=>{let q=(p[0]-x)**2+(p[1]-y)**2;if(q<d){d=q;b=i}});cur=b;b<0?(sel=-1,dests=[],busy||draw()):tap(b)});
 $('board').addEventListener('keyup',e=>{if(e.key==='Tab'){keys=true;$('board').classList.add('keys')}});
