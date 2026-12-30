@@ -4,7 +4,7 @@
 // 只拿得到自己的遊戲進度；存檔時傳訊息出來，由這裡代存。
 const SITE="https://rhuilin.github.io/games/",MAX=1500000;
 // 名稱、檔案、朋友網站的資料夾、這款遊戲原本用的存檔名稱開頭
-const LIST=[["五子棋","g-gomoku.html"],["上班偷打怪","g-tower.txt","office-monster-hunt/",["td_","td-"]],["小小魔劍士","g-swordsman.txt","little-mage-swordsman/",["idleRogue"]],["毛線織圖","g-wool.txt","yarn-weave/",["wool."]],["台灣大富翁","g-monopoly.txt","taiwan-monopoly/",["twrich_"]],["數織","g-nonogram.txt","nonogram/",["nonogram:"]],["曙光戰棋","g-tactics.txt","dawn-tactics/",["dawn-tactics"]]];
+const LIST=[["五子棋","g-gomoku.html"],["象棋大小盤","g-xiangqi.html"],["跳棋","g-tiaoqi.html"],["上班偷打怪","g-tower.txt","office-monster-hunt/",["td_","td-"]],["小小魔劍士","g-swordsman.txt","little-mage-swordsman/",["idleRogue"]],["毛線織圖","g-wool.txt","yarn-weave/",["wool."]],["台灣大富翁","g-monopoly.txt","taiwan-monopoly/",["twrich_"]],["數織","g-nonogram.txt","nonogram/",["nonogram:"]],["曙光戰棋","g-tactics.txt","dawn-tactics/",["dawn-tactics"]]];
 const fr=$("gf"),bar=$("gb");let turn=0,now="";
 const pass=new Map(); // 通行碼 → 遊戲；每次開啟都換新的
 const clear=()=>{turn++;now="";fr.removeAttribute("src");fr.removeAttribute("sandbox");fr.removeAttribute("allow");fr.style.background=""};
@@ -48,7 +48,7 @@ async function open(file,dir,pre){
  const me=turn;fr.hidden=false;
  if(!dir){fr.removeAttribute("srcdoc");fr.src=file;return}
  fr.setAttribute("sandbox","allow-scripts");fr.setAttribute("allow","clipboard-write");fr.style.background=WAIT;
- let h;try{h=await get(SITE+dir)}catch(e){if(me!==turn)return;try{h=await get(file)}catch(x){if(me===turn)fr.srcdoc=note("遊戲載入失敗，請確認網路後再試一次");return}}
+ let h;try{h=await get(SITE+dir)}catch(e){if(me!==turn)return;try{if(!file)throw 0;h=await get(file)}catch(x){if(me===turn)fr.srcdoc=note("遊戲載入失敗，請確認網路後再試一次");return}}
  if(me!==turn)return;
  const g={dir,pre},id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");pass.set(id,g);now=id;
  const js=v=>JSON.stringify(v).replace(/</g,"\\u003c");
@@ -56,6 +56,29 @@ async function open(file,dir,pre){
 }
 // 換遊戲前先收掉上一款與沙箱設定（要比按鈕自己的動作早）
 bar.addEventListener("click",e=>{if(e.target.closest("button"))clear()},true);
-for(const [name,file,dir,pre] of LIST){const b=el("button",name);b.onclick=()=>{for(const x of bar.children)x.setAttribute("aria-pressed",x===b);open(file,dir,pre)};bar.append(b)}
+const add=(name,file,dir,pre)=>{const b=el("button",name);b.onclick=()=>{for(const x of bar.children)x.setAttribute("aria-pressed",x===b);open(file,dir,pre)};bar.append(b);return b};
+for(const g of LIST)add(...g);
+
+// 朋友上架新遊戲：讀他網站首頁的遊戲連結，選單自動多出來。只收 games/ 底下的資料夾，名稱只當純文字
+const SAVED="friend-games",more=new Map();let asked=0; // more：資料夾 → 按鈕
+const taken=new Set([...bar.children].map(b=>b.textContent)),known=new Set(LIST.map(g=>g[2]).filter(Boolean));
+const valid=l=>{const o=[],seen=new Set();for(const g of Array.isArray(l)?l:[]){if(!Array.isArray(g))continue;const [name,dir]=g;
+ if(typeof name!=="string"||typeof dir!=="string"||!/^[\w.%~-]{1,120}\/$/.test(dir)||/^\.+\/$/.test(dir)||known.has(dir)||seen.has(dir))continue;
+ const n=name.replace(/[\p{C}\s]+/gu," ").trim().slice(0,16);if(!n)continue;seen.add(dir);o.push([n,dir]);if(o.length>=30)break}return o};
+function show(l){const keep=new Set(l.map(g=>g[1]));for(const [dir,b] of more)if(!keep.has(dir)){b.remove();more.delete(dir)}
+ for(const [name,dir] of l){const n=taken.has(name)?name+"（朋友版）":name,b=more.get(dir);if(b){if(b.textContent!==n)b.textContent=n}else more.set(dir,add(n,"",dir,[]))}}
+async function look(){
+ if(Date.now()-asked<60000)return;asked=Date.now();
+ try{const d=new DOMParser().parseFromString(await get(SITE),"text/html"),all=[];
+  for(const a of d.querySelectorAll("a[href]")){let u;try{u=new URL(a.getAttribute("href"),SITE)}catch(e){continue}
+   if(!(u.origin+u.pathname).startsWith(SITE))continue;const dir=(u.origin+u.pathname).slice(SITE.length).replace(/^([^/]+)\/index\.html$/,"$1/");
+   all.push([(a.querySelector(".name")||a).textContent,dir])}
+  // 一款認得的都沒有，代表首頁改版或讀錯了，先保留原本的選單
+  if(!all.some(g=>known.has(g[1])))return;
+  const l=valid(all);show(l);try{localStorage.setItem(SAVED,JSON.stringify(l))}catch(e){}
+ }catch(e){asked=0}
+}
+try{show(valid(JSON.parse(localStorage.getItem(SAVED))))}catch(e){}
+look();new MutationObserver(()=>{if(!$("g").hidden)look()}).observe($("g"),{attributes:true,attributeFilter:["hidden"]});
 new MutationObserver(()=>{if(fr.hidden)clear()}).observe(fr,{attributes:true,attributeFilter:["hidden"]});
 })();
