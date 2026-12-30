@@ -1,11 +1,11 @@
 (()=>{
 const css=document.createElement("style");css.textContent=`
 #view{position:fixed;left:0;right:0;top:0;bottom:var(--nh,80px);z-index:3;overflow:hidden;touch-action:none;background:linear-gradient(#7fc3f3,#bfe2f7 45%,#fbead3 80%,#fdf1e0)}
-#view .map{position:absolute;left:0;top:0;width:1680px;height:944px;max-width:none;transform-origin:0 0;transition:transform .7s cubic-bezier(.4,0,.2,1);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+#view .map{position:absolute;left:0;top:0;width:1680px;height:1429px;max-width:none;transform-origin:0 0;transition:transform .7s cubic-bezier(.4,0,.2,1);-webkit-mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent);mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent)}
 #view .top{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;color:#12385c;line-height:1.3;text-shadow:0 0 6px #fff,0 0 3px #fff;pointer-events:none}
 #view .name{font-size:28px;line-height:1.1;white-space:nowrap;color:#a62a23;letter-spacing:.08em}
 #view #ck{font-size:34px}#view #dt{font-size:13px}
-#view #gl{flex:none;white-space:nowrap;position:static!important;margin:0!important;padding:6px 10px!important;border-radius:12px!important;background:#ffffff73!important;font-size:13px!important;text-align:right}
+#view #gl{flex:none;white-space:nowrap;position:static!important;margin:0!important;padding:6px 10px!important;border-radius:12px!important;background:#ffffffb8!important;font-size:13px!important;text-align:right}
 #view .pad{position:absolute;left:0;right:0;bottom:12px;display:grid;grid-template-columns:90px minmax(124px,180px) 90px;grid-template-rows:38px 58px 38px;gap:8px 6px;justify-content:center;align-items:center;justify-items:center}
 #view .pad button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:2px;height:36px;min-width:76px;padding:0 6px;border-radius:12px;border:1.5px solid #c99a3c;background:#fffaeccc;color:#7a3b1d;font-size:14px;box-shadow:0 3px 10px #7a4a1c33;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #view .pad svg{background:none;border:0;width:16px;height:16px;fill:none;stroke:#b4322a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -20,12 +20,12 @@ body:not(.home) main{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 #view .logo{width:66px!important;height:auto;flex:none;background:none;border:0;filter:drop-shadow(0 0 4px #fff)}
 @media(prefers-reduced-motion:reduce){#view .map{transition:none}}`;
 document.head.append(css);
-const I={f:{x:835,y:315,name:"每日一籤",left:"g",right:"m"},m:{x:1390,y:405,name:"百萬富翁",left:"f"},g:{x:250,y:420,name:"遊戲島",right:"f"}};
-const SHORT={f:"抽籤",p:"忘憂林",m:"百萬富翁",g:"遊戲"};
+const I={f:{x:835,y:315,name:"每日一籤",left:"g",right:"m",down:"n"},n:{x:835,y:1080,name:"每日報島",up:"f"},m:{x:1390,y:405,name:"百萬富翁",left:"f"},g:{x:250,y:420,name:"遊戲島",right:"f"}};
+const SHORT={f:"抽籤",p:"忘憂林",m:"百萬富翁",g:"遊戲",n:"每日報島"};
 for(const [t,o,n] of [["p","寵物","忘憂林"],["m","記帳","百萬富翁"]]){const b=document.querySelector(`[data-t="${t}"]`);if(!b)continue;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())x.nodeValue=x.nodeValue.replace(o,n)}
 const h=document.getElementById("h"),ck=document.getElementById("ck"),dt=document.getElementById("dt"),gl=document.getElementById("gl");
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
-const view=mk("div");view.id="view";const map=mk("img","map");map.src="temple.jpg";map.alt="三座浮島";map.draggable=false;
+const view=mk("div");view.id="view";const map=mk("img","map");map.src="islands.jpg";map.alt="四座浮島";map.draggable=false;
 const top=mk("div","top"),left=mk("div");const brand=mk("div","brand"),logo=document.querySelector("header svg");
 if(logo)logo.classList.add("logo");
 brand.append(mk("div","name","忘憂園"));if(logo)brand.append(logo);left.append(brand,ck,dt);top.append(left,gl);
