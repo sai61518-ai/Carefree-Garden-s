@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>五子棋</title>
+<meta name="claude:search" content="五子棋（Gomoku）網頁遊戲，15×15 棋盤，可對電腦（初階、中等、困難三種等級）或雙人對戰，支援悔棋、音效開關、手機二次確認落子與戰績統計。木紋棋盤配黑白棋子，也叫連珠、Five in a Row。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#efece4;--panel:#f8f6f1;--ink:#1f2328;--mute:#6b7178;--line:#d4cfc3;--accent:#1f2328;--on-accent:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181b;--panel:#23262b;--ink:#eceef0;--mute:#9aa0a8;--line:#3b3f46;--accent:#eceef0;--on-accent:#16181b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16181b;--panel:#23262b;--ink:#eceef0;--mute:#9aa0a8;--line:#3b3f46;--accent:#eceef0;--on-accent:#16181b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;justify-content:center;min-height:100vh}
+main{width:min(94vw,560px);padding:16px 0 28px}
+h1{font-size:22px;margin:0 0 4px;font-weight:800}
+#st{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);min-height:28px;margin-bottom:10px}
+#dot{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:none}
+#cv{display:block;border-radius:10px;touch-action:manipulation;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,select{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer}
+select,button.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500}
+button:focus-visible,select:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;color:var(--mute);line-height:1.8}
+.hint{font-size:12px;color:var(--mute);margin:12px 2px 0;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>五子棋</h1>
+<div id="st"><span id="dot"></span><span id="tx"></span></div>
+<canvas id="cv" aria-label="五子棋棋盤"></canvas>
+<div class="bar">
+<select id="mode" aria-label="模式"><option value="c">對電腦</option><option value="2">雙人對戰</option></select>
+<select id="first" aria-label="誰先下"><option value="me">我先下(執黑)</option><option value="cpu">電腦先下(你執白)</option><option value="rnd">隨機決定</option></select>
+<select id="lvl" aria-label="電腦等級"><option value="easy">初階</option><option value="mid" selected>中等</option><option value="hard">困難</option></select>
+<button id="undo">悔棋</button><button id="re">重新開始</button>
+</div>
+<div class="bar">
+<button class="ghost" id="snd"></button><button class="ghost" id="cfm"></button><button class="ghost" id="clr">清除戰績</button>
+</div>
+<div class="panel" id="stats"></div>
+<p class="hint">黑棋先下,先連成五子(橫、直、斜都算,六子以上也算贏)就獲勝,沒有禁手規則。觸控裝置預設要點兩次同一格才會落子,避免誤觸。對電腦時,遊戲結束後不能悔棋,戰績才會準確。</p>
+</main>
+<script>
+const N=15,$=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const NAME=['','黑','白'],LV={easy:'初階',mid:'中等',hard:'困難'};
+const DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+const PAT=[['xxxxx',1e5],['_xxxx_',1e4],['xxxx_',2000],['_xxxx',2000],['x_xxx',2000],['xx_xx',2000],['xxx_x',2000],
+['_xxx_',1000],['_xx_x_',1000],['_x_xx_',1000],
+['xxx__',120],['__xxx',120],['xx_x_',120],['_x_xx',120],['x_xx_',120],['_xx_x',120],['x__xx',100],['xx__x',100],
+['_xx_',80],['_x_x_',60],['xx___',10],['___xx',10],['x_x__',10],['__x_x',10]];
+const LINES=[];
+for(let i=0;i<N;i++){LINES.push(Array.from({length:N},(_,k)=>[k,i]));LINES.push(Array.from({length:N},(_,k)=>[i,k]))}
+for(let s=4;s<=2*N-6;s++){const a=[];for(let x=0;x<N;x++){const y=s-x;if(y>=0&&y<N)a.push([x,y])}LINES.push(a)}
+for(let d=-(N-5);d<=N-5;d++){const a=[];for(let x=0;x<N;x++){const y=x-d;if(y>=0&&y<N)a.push([x,y])}LINES.push(a)}
+let b,near,turn,over,hist,win,busy,hover=null,pending=null,S,PAD,GAP;
+let cfg={sound:true,confirm:true,mode:'b',lvl:'mid',stats:{easy:{w:0,l:0,d:0},mid:{w:0,l:0,d:0},hard:{w:0,l:0,d:0}}};
+try{const s=JSON.parse(localStorage.getItem('gomoku-v1'));if(s)cfg={...cfg,...s,stats:{...cfg.stats,...(s.stats||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem('gomoku-v1',JSON.stringify(cfg))}catch(e){}};
+let hc=1;const human=()=>hc;
+const isAI=()=>$('mode').value!=='2'&&turn!==human();
+function fit(){
+  const w=Math.min(cv.parentElement.clientWidth,560),d=window.devicePixelRatio||1;
+  cv.style.width=cv.style.height=w+'px';cv.width=cv.height=Math.round(w*d);
+  ctx.setTransform(d,0,0,d,0,0);S=w;PAD=S/16;GAP=(S-2*PAD)/(N-1);if(b)draw();
+}
+function stone(x,y,p,a=1){
+  const cx=PAD+x*GAP,cy=PAD+y*GAP,r=GAP*.44;
+  ctx.globalAlpha=a;
+  ctx.beginPath();ctx.arc(cx+1.5,cy+2,r,0,7);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
+  const g=ctx.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);
+  if(p===1){g.addColorStop(0,'#666');g.addColorStop(1,'#050505')}else{g.addColorStop(0,'#fff');g.addColorStop(1,'#cfcfcf')}
+  ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=1;
+}
+function draw(){
+  const g=ctx.createLinearGradient(0,0,S,S);g.addColorStop(0,'#e8bd6d');g.addColorStop(1,'#d9a84f');
+  ctx.fillStyle=g;ctx.fillRect(0,0,S,S);
+  ctx.strokeStyle='#3b2a14';ctx.lineWidth=1;ctx.beginPath();
+  for(let i=0;i<N;i++){const p=PAD+i*GAP;ctx.moveTo(PAD,p);ctx.lineTo(S-PAD,p);ctx.moveTo(p,PAD);ctx.lineTo(p,S-PAD)}
+  ctx.stroke();
+  ctx.fillStyle='#3b2a14';
+  [[3,3],[3,11],[7,7],[11,3],[11,11]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(PAD+x*GAP,PAD+y*GAP,GAP*.12,0,7);ctx.fill()});
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(b[y][x])stone(x,y,b[y][x]);
+  if(hist.length){const [x,y]=hist[hist.length-1];ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(PAD+x*GAP,PAD+y*GAP,GAP*.1,0,7);ctx.fill()}
+  if(hover&&!over&&!busy&&!b[hover[1]][hover[0]])stone(hover[0],hover[1],turn,.45);
+  if(pending){stone(pending[0],pending[1],turn,.7);ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.beginPath();ctx.arc(PAD+pending[0]*GAP,PAD+pending[1]*GAP,GAP*.5,0,7);ctx.stroke()}
+  if(win){ctx.strokeStyle='#ef4444';ctx.lineWidth=3;ctx.beginPath();
+    win.forEach(([x,y],i)=>{const px=PAD+x*GAP,py=PAD+y*GAP;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()}
+}
+function status(){
+  const m=$('mode').value;let t;
+  if(win){const w=b[win[0][1]][win[0][0]];t=m==='2'?NAME[w]+'棋獲勝!':w===human()?'你贏了!':'電腦獲勝'}
+  else if(over)t='平手,棋盤下滿了';
+  else if(busy)t='電腦思考中…';
+  else if(m==='2')t='輪到'+NAME[turn]+'棋';
+  else t='輪到你('+NAME[turn]+'棋)'+(pending?' · 再點一次同一格確認':'');
+  $('dot').style.background=over?'transparent':turn===1?'#111':'#fff';
+  $('tx').textContent=t;
+  $('undo').disabled=busy||over||!hist.length;
+}
+function renderStats(){
+  $('stats').textContent='戰績(對電腦):'+['easy','mid','hard'].map(k=>{const s=cfg.stats[k];return LV[k]+' '+s.w+'勝 '+s.l+'敗 '+s.d+'和'}).join(' ・ ');
+  $('snd').textContent=cfg.sound?'🔊 音效:開':'🔇 音效:關';
+  $('cfm').textContent='觸控二次確認:'+(cfg.confirm?'開':'關');
+}
+function five(x,y,p){
+  for(const [dx,dy] of DIRS){
+    const c=[[x,y]];
+    for(const s of [1,-1]){let i=1;while(true){const nx=x+dx*i*s,ny=y+dy*i*s;if(nx<0||ny<0||nx>=N||ny>=N||b[ny][nx]!==p)break;s>0?c.push([nx,ny]):c.unshift([nx,ny]);i++}}
+    if(c.length>=5)return c;
+  }
+  return null;
+}
+function put(x,y,p){b[y][x]=p;for(let j=Math.max(0,y-2);j<=Math.min(N-1,y+2);j++)for(let i=Math.max(0,x-2);i<=Math.min(N-1,x+2);i++)near[j][i]++}
+function unput(x,y){b[y][x]=0;for(let j=Math.max(0,y-2);j<=Math.min(N-1,y+2);j++)for(let i=Math.max(0,x-2);i<=Math.min(N-1,x+2);i++)near[j][i]--}
+let AC;
+function beep(f){if(!cfg.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.1)}catch(e){}}
+function place(x,y){
+  pending=null;put(x,y,turn);hist.push([x,y,turn]);
+  win=five(x,y,turn);
+  if(win||hist.length===N*N){over=true;record(win?turn:0)}else turn=3-turn;
+  beep(hist.length%2?300:380);
+  draw();status();next();
+}
+function record(w){
+  const m=$('mode').value;if(m==='2')return;
+  const s=cfg.stats[$('lvl').value];
+  if(w===0)s.d++;else if(w===human())s.w++;else s.l++;
+  save();renderStats();
+  if(w)beep(w===human()?660:200);
+}
+function next(){
+  if(over||!isAI())return;
+  busy=true;status();draw();
+  const lv=$('lvl').value;
+  setTimeout(()=>{const m=aiMove();busy=false;if(m)place(m[0],m[1])},lv==='easy'?350:80);
+}
+/* ---------- 電腦 ---------- */
+function local(x,y,p){
+  let tot=0,five=false;
+  for(const [dx,dy] of DIRS){
+    let s='';
+    for(let k=-4;k<=4;k++){
+      const nx=x+dx*k,ny=y+dy*k;
+      s+=k===0?'x':(nx<0||ny<0||nx>=N||ny>=N)?'o':b[ny][nx]===0?'_':b[ny][nx]===p?'x':'o';
+    }
+    let best=0;
+    for(const [pt,sc] of PAT){
+      const l=pt.length;
+      for(let st=Math.max(0,5-l);st<=Math.min(4,9-l);st++)if(s.startsWith(pt,st)){best=sc;break}
+      if(best)break;
+    }
+    tot+=best+1;if(best>=1e5)five=true;
+  }
+  return [tot,five];
+}
+function scoreAll(p){
+  let t=0;
+  for(const L of LINES){
+    let s='',has=false;
+    for(const [x,y] of L){const v=b[y][x];if(v===p){s+='x';has=true}else s+=v?'o':'_'}
+    if(!has)continue;
+    for(const [pt,sc] of PAT){const c=s.split(pt).length-1;if(c)t+=c*sc}
+  }
+  return t;
+}
+const evalFor=p=>scoreAll(p)-scoreAll(3-p);
+function gen(p,K){
+  const op=3-p,list=[],blocks=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if(b[y][x]||!near[y][x])continue;
+    const a=local(x,y,p);
+    if(a[1])return [[x,y,1e9,true]];
+    const d=local(x,y,op);
+    if(d[1])blocks.push([x,y,5e8,false]);
+    list.push([x,y,a[0]+d[0]*.95,false]);
+  }
+  if(blocks.length)return blocks.slice(0,1);
+  list.sort((u,v)=>v[2]-u[2]);
+  return list.slice(0,K);
+}
+function search(d,p,al,be,KS){
+  if(d===0)return evalFor(p);
+  const cs=gen(p,KS[d]);
+  if(!cs.length)return 0;
+  let best=-Infinity;
+  for(const c of cs){
+    let v;
+    if(c[3])v=1e7+d;
+    else{put(c[0],c[1],p);v=-search(d-1,3-p,-be,-al,KS);unput(c[0],c[1])}
+    if(v>best)best=v;if(best>al)al=best;if(al>=be)break;
+  }
+  return best;
+}
+function basic(me,op){
+  let best=-1,pick=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if(b[y][x]||!near[y][x])continue;
+    const a=local(x,y,me),d=local(x,y,op);
+    let s=a[0]+d[0]*.5;
+    if(a[1])s=1e9;else if(d[1]&&Math.random()<.5)s=5e8;
+    s*=.5+Math.random();
+    if(s>best){best=s;pick=[[x,y]]}else if(s===best)pick.push([x,y]);
+  }
+  return pick[Math.floor(Math.random()*pick.length)];
+}
+function aiMove(){
+  const me=turn,op=3-me,lv=$('lvl').value;
+  if(!hist.length)return [7,7];
+  if(lv==='easy')return basic(me,op);
+  const D=lv==='mid'?2:4,KS=lv==='mid'?{1:8}:{3:6,2:5,1:4};
+  const cs=gen(me,10);
+  if(!cs.length)return null;
+  if(cs[0][3]||cs.length===1)return [cs[0][0],cs[0][1]];
+  let best=-Infinity,pick=cs[0],al=-Infinity;
+  for(const c of cs){
+    put(c[0],c[1],me);const v=-search(D-1,op,-Infinity,-al,KS);unput(c[0],c[1]);
+    if(v>best){best=v;pick=c}if(best>al)al=best;
+  }
+  return [pick[0],pick[1]];
+}
+/* ---------- 操作 ---------- */
+function cell(e){
+  const r=cv.getBoundingClientRect(),x=Math.round((e.clientX-r.left-PAD)/GAP),y=Math.round((e.clientY-r.top-PAD)/GAP);
+  return x>=0&&y>=0&&x<N&&y<N?[x,y]:null;
+}
+cv.addEventListener('pointermove',e=>{hover=e.pointerType==='mouse'?cell(e):null;draw()});
+cv.addEventListener('pointerleave',()=>{hover=null;draw()});
+cv.addEventListener('pointerdown',e=>{
+  if(over||busy||isAI())return;
+  const c=cell(e);if(!c||b[c[1]][c[0]])return;
+  if(e.pointerType!=='mouse'&&cfg.confirm){
+    if(pending&&pending[0]===c[0]&&pending[1]===c[1])place(c[0],c[1]);
+    else{pending=c;draw();status()}
+    return;
+  }
+  hover=null;place(c[0],c[1]);
+});
+function start(){
+  hc=$('mode').value==='2'||$('first').value==='me'?1:$('first').value==='cpu'?2:(Math.random()<.5?1:2);
+  b=Array.from({length:N},()=>Array(N).fill(0));near=Array.from({length:N},()=>Array(N).fill(0));
+  turn=1;over=false;hist=[];win=null;busy=false;pending=null;
+  draw();status();next();
+}
+$('undo').onclick=()=>{
+  if(busy||over||!hist.length)return;
+  pending=null;
+  if($('mode').value==='2'){const m=hist.pop();unput(m[0],m[1])}
+  else while(hist.length){const m=hist.pop();unput(m[0],m[1]);if(m[2]===human())break}
+  turn=hist.length?3-hist[hist.length-1][2]:1;
+  draw();status();next();
+};
+$('re').onclick=start;
+$('mode').onchange=()=>{cfg.mode=$('mode').value;$('first').style.display=cfg.mode==='2'?'none':'';save();start()};
+$('first').onchange=()=>{cfg.first=$('first').value;save();start()};
+$('lvl').onchange=()=>{cfg.lvl=$('lvl').value;save();start()};
+$('snd').onclick=()=>{cfg.sound=!cfg.sound;save();renderStats();beep(500)};
+$('cfm').onclick=()=>{cfg.confirm=!cfg.confirm;pending=null;save();renderStats();draw();status()};
+$('clr').onclick=()=>{for(const k in cfg.stats)cfg.stats[k]={w:0,l:0,d:0};save();renderStats()};
+window.addEventListener('resize',fit);
+$('mode').value=cfg.mode==='2'?'2':'c';$('first').value=cfg.first||(cfg.mode==='w'?'cpu':'me');$('lvl').value=cfg.lvl;$('first').style.display=$('mode').value==='2'?'none':'';
+renderStats();fit();start();
+</script>
+</body>
+</html>
