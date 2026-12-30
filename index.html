@@ -66,10 +66,10 @@ return`<svg viewBox="0 0 600 230" role="img" aria-label="體重曲線"><polyline
 const money=n=>"$"+(Math.round(n*100)/100).toLocaleString();
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const ymd=(y,m,d)=>{const t=new Date(y,m,1),Y=t.getFullYear(),M=t.getMonth();return Y+"-"+p2(M+1)+"-"+p2(Math.min(d,dim(Y,M)))};
-const fixedRaw=ym=>all("r").filter(r=>r.s<=ym&&(!r.e||ym<=r.e)).map(r=>{const[y,m]=ym.split("-").map(Number);let d=ymd(y,m-1,r.day);if(r.h&&typeof workday==="function")d=workday(d);return{d,a:r.a,io:"支出",c:r.c,n:r.n,p:r.p,fx:1}});
+const fixedRaw=ym=>all("r").filter(r=>r.s<=ym&&(!r.e||ym<=r.e)).map(r=>{const[y,m]=ym.split("-").map(Number);let d=ymd(y,m-1,r.day);if(r.h&&typeof workday==="function")d=workday(d);return{d,a:r.a,io:"支出",c:r.c,n:r.n,p:r.p,fx:1,rid:r.id,ym}});
 // 順延可能跨到下個月：依實際扣款日歸月
 const fixedIn=ym=>{const[y,m]=ym.split("-").map(Number);return[...fixedRaw(ymd(y,m-2,1).slice(0,7)),...fixedRaw(ym)].filter(x=>x.d.startsWith(ym))};
-const month=ym=>[...all("m").filter(x=>x.d.startsWith(ym)),...fixedIn(ym)].map(x=>x.c==="餐飲"?{...x,c:"飲食"}:x);
+const month=ym=>[...all("m").filter(x=>x.d.startsWith(ym)),...fixedIn(ym),...(window.instIn?instIn(ym):[])].map(x=>x.c==="餐飲"?{...x,c:"飲食"}:x);
 const nextDay=d=>{const t=new Date(d+"T12:00");t.setDate(t.getDate()+1);return t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())};
 function bill(c,k){const y=now.getFullYear(),m=now.getMonth()+k,end=ymd(y,m,c.close),start=nextDay(ymd(y,m-1,c.close)),pay=ymd(y,c.pay>c.close?m:m+1,c.pay);
  const rows=[...new Set([start.slice(0,7),end.slice(0,7)])].flatMap(month).filter(x=>x.p===c.id&&x.d>=start&&x.d<=end);
