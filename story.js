@@ -28,7 +28,8 @@ const DATA=[
  ["2026/12/31","📱 安卓返回","左右滑先退一層，不會直接關掉"],
  ["2026/12/31","👑 佔地為王","攻下王城、併吞全島，也能連線對戰"],
  ["2026/12/31","🏰 劃線攻塔","劃線出兵佔塔，300 關，也能連線對戰"],
- ["2026/12/31","🧪 倒液體","把顏色分開裝好，越後面杯子越多"]]]
+ ["2026/12/31","🧪 倒液體","把顏色分開裝好，越後面杯子越多"],
+ ["2026/12/31","🐶 狗狗在哪換色塊","改回純色方塊，顏色更好分"]]]
 ];
 const css=el("style",`
 #story{position:fixed;left:0;right:0;top:0;bottom:var(--sh,80px);z-index:4;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#a9d8fb,#d9f0ff 45%,#fbeedd);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 20px}
