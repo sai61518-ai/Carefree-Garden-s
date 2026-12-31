@@ -13,7 +13,7 @@ const safe=()=>{const h=document.getElementById("h"),draft=[...document.querySel
 async function files(){const{text}=await load(PAGE,{cache:"reload"},15000),d=new DOMParser().parseFromString(text,"text/html"),all=new Set(MORE);
  for(const s of d.querySelectorAll("script[src]")){const u=new URL(s.getAttribute("src"),location.href);if(u.origin===location.origin)all.add(u.href)}
  await Promise.all([...all].map(u=>load(u,{cache:"reload"},15000)))}
-function reload(v){const[w,n]=(get(sessionStorage,TRY)||"").split("|"),c=+w===v?+n:0;
+function reload(v){const[w,n]=(get(sessionStorage,TRY)||"").split("|"),c=Math.abs(v-w)<=2e4?+n:0;
  if(c>=2||!put(sessionStorage,TRY,v+"|"+(c+1)))return;
  put(localStorage,VER,v);
  // 一般重新整理還是拿到舊的，就換個網址再拿一次
@@ -23,8 +23,8 @@ function ask(v){if(bar)return;bar=document.createElement("button");bar.type="but
  bar.onclick=()=>reload(v);document.body.append(bar)}
 async function check(){if(busy||document.hidden||Date.now()-last<3e4)return;busy=true;last=Date.now();
  try{const{r}=await load(PAGE,{method:"HEAD",cache:"no-store"},8000),v=+new Date(r.headers.get("last-modified")||0);
-  // 差距剛好是整刻鐘，是時區算法不同，不是新版
-  const gap=v-mine,old=gap>999&&!(gap%9e5===0&&gap<=504e5),mixed=v>0&&!old&&get(localStorage,VER)!==String(v);
+  // 同一版在不同主機上的時間會差幾秒，二十秒內都算同一版。差距剛好是整刻鐘，是時區算法不同，不是新版
+  const gap=v-mine,old=gap>2e4&&!(gap%9e5===0&&gap<=504e5),mixed=v>0&&!old&&!(Math.abs(v-get(localStorage,VER))<=2e4);
   if(old||mixed){await files();if(safe())reload(v);else if(old)ask(v);else put(localStorage,VER,v)}}
  catch(e){last=0}
  busy=false}
