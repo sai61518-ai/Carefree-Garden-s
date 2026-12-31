@@ -1,7 +1,9 @@
 (()=>{
 const css=document.createElement("style");css.textContent=`
 #view{position:fixed;left:0;right:0;top:0;bottom:var(--nh,80px);z-index:3;overflow:hidden;touch-action:none;background:linear-gradient(#7fc3f3,#bfe2f7 45%,#fbead3 80%,#fdf1e0)}
-#view .map{position:absolute;left:0;top:0;width:1680px;height:1429px;max-width:none;transform-origin:0 0;transition:transform .7s cubic-bezier(.4,0,.2,1);-webkit-mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent);mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent)}
+#view .map{position:absolute;left:0;top:0;width:1680px;height:1429px;max-width:none;transform-origin:0 0;-webkit-mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent);mask-image:linear-gradient(transparent,#000 85px,#000 calc(100% - 85px),transparent)}
+#view.live .map{transition:transform .7s cubic-bezier(.4,0,.2,1)}
+#view .pad{transition:opacity .4s}#view.intro .pad{opacity:0;pointer-events:none}
 #view .top{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;color:#12385c;line-height:1.3;text-shadow:0 0 6px #fff,0 0 3px #fff;pointer-events:none}
 #view .name{font-size:28px;line-height:1.1;white-space:nowrap;color:#a62a23;letter-spacing:.08em}
 #view #ck{font-size:34px}#view #dt{font-size:13px}
@@ -18,7 +20,7 @@ header{display:none}
 body:not(.home) main{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 #view .brand{display:flex;align-items:center;gap:6px}
 #view .logo{width:66px!important;height:auto;flex:none;background:none;border:0;filter:drop-shadow(0 0 4px #fff)}
-@media(prefers-reduced-motion:reduce){#view .map{transition:none}}`;
+@media(prefers-reduced-motion:reduce){#view.live .map{transition:none}}`;
 document.head.append(css);
 const I={f:{x:835,y:315,name:"每日一籤",left:"g",right:"m",down:"n"},n:{x:835,y:1080,name:"每日報島",up:"f"},m:{x:1390,y:405,name:"百萬富翁",left:"f"},g:{x:250,y:420,name:"遊戲島",right:"f"}};
 const SHORT={f:"抽籤",p:"忘憂林",m:"百萬富翁",g:"遊戲",n:"每日報島"};
@@ -35,11 +37,25 @@ const dirs={up:btn("▲","往上",2,1),left:btn("◀","往左",1,2),right:btn("�
 const go=btn("","進入",2,2,"go2");
 const P={up:"M6 15l6-6 6 6",down:"M6 9l6 6 6-6",left:"M15 6l-6 6 6 6",right:"M9 6l6 6-6 6"};
 for(const d in dirs)dirs[d].innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[d]}"/></svg><span></span>`;
+// 開場：先看全景，再拉近到中央的島。圖解好碼才開始；每一格先算好交給瀏覽器播，載入其他程式時也不會卡
+let at=null,zoom=null;
+const css3=([x,y,k])=>`translate(${x}px,${y}px) scale(${k})`;
+const wide=()=>{const W=view.clientWidth,H=view.clientHeight,w=map.offsetWidth,h=map.offsetHeight,k=Math.min(W/w,H*.86/h);return[(W-w*k)/2,(H-h*k)/2,k]};
+function frames(){const a=wide(),n=30,out=[];for(let i=0;i<=n;i++){const t=i/n,e=t*t*t*(t*(6*t-15)+10),k=a[2]*(at[2]/a[2])**e,f=(k-a[2])/(at[2]-a[2]);out.push({transform:css3([a[0]+(at[0]-a[0])*f,a[1]+(at[1]-a[1])*f,k])})}return out}
+async function intro(){let skip=false;try{skip=sessionStorage.getItem("app-skip");sessionStorage.removeItem("app-skip")}catch(e){}
+if(skip||!at||h.hidden||!map.animate||matchMedia("(prefers-reduced-motion: reduce)").matches||wide()[2]>=at[2]*.95)return;
+view.classList.add("intro");map.style.opacity=0;let stop=false;const end=()=>{stop=true;if(zoom)zoom.finish()};view.addEventListener("pointerdown",end);
+try{const ok=await Promise.race([map.decode().then(()=>true),new Promise(r=>setTimeout(r,2500))]);
+if(ok&&!stop&&!h.hidden){zoom=map.animate(frames(),{delay:900,duration:1800,fill:"both"});map.animate([{opacity:0},{opacity:1}],300);map.style.opacity="";await zoom.finished}}
+catch(e){}
+if(zoom){const z=zoom;zoom=null;z.cancel()}
+map.style.opacity="";view.removeEventListener("pointerdown",end);view.classList.remove("intro")}
 function draw(){const s=I[cur],W=view.clientWidth,H=view.clientHeight;if(!W)return;const k=Math.min(W/470,H/600);
-map.style.transform=`translate(${W/2-s.x*k}px,${H*.47-s.y*k}px) scale(${k})`;
+at=[W/2-s.x*k,H*.47-s.y*k,k];map.style.transform=css3(at);if(zoom)zoom.effect.setKeyframes(frames());
+
 go.textContent=s.name;for(const d in dirs){dirs[d].disabled=!s[d];if(s[d])dirs[d].querySelector("span").textContent=SHORT[s[d]]}}
 
-const move=d=>{if(I[cur][d]){cur=I[cur][d];draw()}};
+const move=d=>{if(I[cur][d]&&!view.classList.contains("intro")){view.classList.add("live");cur=I[cur][d];draw()}};
 for(const d in dirs)dirs[d].onclick=()=>move(d);
 go.onclick=()=>{tab(cur);scrollTo(0,0)};
 let p=null;view.onpointerdown=e=>p=e.target.closest("button")?null:[e.clientX,e.clientY];
@@ -49,7 +65,8 @@ const nav=document.querySelector("nav"),header=document.querySelector("header");
 function fit(){document.body.classList.toggle("home",!h.hidden);view.style.setProperty("--nh",nav.offsetHeight+"px");draw()}
 new ResizeObserver(fit).observe(view);
 new MutationObserver(fit).observe(h,{attributes:true,attributeFilter:["hidden"]});
-addEventListener("resize",fit);fit();
+addEventListener("resize",()=>{view.classList.remove("live");fit()});fit();
+document.getElementById("boot")?.remove();window.introDone=intro();
 // 遊戲全螢幕：選了遊戲就鋪滿畫面，只留底部按鈕；再點一次「遊戲」回選單
 const fr=document.getElementById("gf");
 if(fr){const st=document.createElement("style");st.textContent=`
