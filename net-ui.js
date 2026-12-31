@@ -69,10 +69,10 @@ window.NetUI=(box,o)=>{
   if(r){const n=r.seats.filter(Boolean).length;
    if(!full){wt.textContent=(o.optName?o.optName(r)+"。":"")+"把房號或連結傳給朋友，"+(r.seats.length>2?`到齊就會開始（${n}／${r.seats.length} 人）。`:"對方進來就會開始。");big.textContent=r.code;
     // 有電腦可以補位的遊戲：由最先進來的人決定
-    const host=r.seats.findIndex(Boolean)===r.you;fill.hidden=!o.fill||r.seats.length<3||!host;fill.disabled=n<2||!on;fill.textContent=`用電腦補滿（缺 ${r.seats.length-n} 位）`;
-    ft.hidden=!o.fill||r.seats.length<3;ft.textContent=!host?"人不夠的話，開房間的人可以用電腦補滿。":n<2?"等至少一位朋友進來，不夠的人數就能用電腦補。":`電腦棋力：${o.fillName()}。補滿後馬上開始。`}
+    const host=r.seats.findIndex(Boolean)===r.you,least=o.solo?1:2;fill.hidden=!o.fill||(r.seats.length<3&&!o.solo)||!host;fill.disabled=n<least||!on;fill.textContent=`用電腦補滿（缺 ${r.seats.length-n} 位）`;
+    ft.hidden=!o.fill||(r.seats.length<3&&!o.solo);ft.textContent=!host?"人不夠的話，開房間的人可以用電腦補滿。":n<least?"等至少一位朋友進來，不夠的人數就能用電腦補。":`電腦棋力：${o.fillName()}。補滿後馬上開始。`}
    r.seats.forEach((s,i)=>{if(!s||(!full&&r.seats.length===2))return;const d=el("div","nw"),c=el("i"),me=i===r.you;c.style.background=o.dot(i)||"transparent";
-    d.append(c,el("b","",plain(s.name)+(me?"（你）":"")),el("small","",s.bot?"電腦":s.gone?"已離開":o.out?.(i)?"已退出":me?(on?"在線":"重新連線中"):r.again.includes(i)?"想再來一局":s.on?"在線":"離線"));who.append(d)})}
+    d.append(c,el("b","",plain(s.name)+(me?"（你）":"")),el("small","",s.bot?"電腦":s.gone?"已離開":o.out?.(i)?o.outText||"已退出":me?(on?"在線":"重新連線中"):r.again.includes(i)?"想再來一局":s.on?"在線":"離線"));who.append(d)})}
   again.hidden=!over;again.disabled=ui.voted()||!on;again.textContent=ui.voted()?"等其他人按再來一局":"再來一局";
   res.hidden=!full||over||!!o.out?.(r.you)||!!o.done?.(r.you);res.disabled=!on;res.textContent=ask==="res"?"確定認輸？":"認輸";
   const t2=full&&!over&&r.seats.length>2&&o.turnSeat?o.turnSeat():-1;skip.hidden=!(t2>=0&&t2!==r.you&&!r.seats[t2].on);skip.disabled=!on;
@@ -80,6 +80,8 @@ window.NetUI=(box,o)=>{
  const reset=()=>{ui.r=null;ui.line="";ui.sent=false;ask=""};
  // 即時遊戲：送出自己的畫面、對手太久沒消息時請中間站判定
  ui.live=m=>ui.full()&&ui.line==="on"&&room.send({t:"live",round:ui.r.round,...m});
+ // 整場在中間站計算的遊戲：送出一個動作
+ ui.cmd=m=>ui.full()&&ui.line==="on"&&room.send({t:"cmd",round:ui.r.round,...m});
  ui.claim=()=>ui.r&&room.send({t:"claim",round:ui.r.round});
  const room=Net.open(o.game,{
   onLive(m){if(ui.r&&m.round===ui.r.round)o.onLive?.(m)},

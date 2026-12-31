@@ -4,7 +4,7 @@
 // 只拿得到自己的遊戲進度；存檔時傳訊息出來，由這裡代存。
 const SITE="https://rhuilin.github.io/games/",MAX=1500000;
 // 名稱、檔案、朋友網站的資料夾、這款遊戲原本用的存檔名稱開頭
-const LIST=[["五子棋","g-gomoku.html"],["象棋大小盤","g-xiangqi.html"],["跳棋","g-tiaoqi.html"],["方塊對戰","g-fangkuai.html"],["麻將消消樂","g-majiang.html"],["泡泡龍","g-paopao.html"],["上班偷打怪","g-tower.txt","office-monster-hunt/",["td_","td-"]],["小小魔劍士","g-swordsman.txt","little-mage-swordsman/",["idleRogue"]],["毛線織圖","g-wool.txt","yarn-weave/",["wool."]],["台灣大富翁","g-monopoly.txt","taiwan-monopoly/",["twrich_"]],["數織","g-nonogram.txt","nonogram/",["nonogram:"]],["曙光戰棋","g-tactics.txt","dawn-tactics/",["dawn-tactics"]]];
+const LIST=[["五子棋","g-gomoku.html"],["象棋大小盤","g-xiangqi.html"],["跳棋","g-tiaoqi.html"],["方塊對戰","g-fangkuai.html"],["麻將消消樂","g-majiang.html"],["泡泡龍","g-paopao.html"],["倒液體","g-daoshui.html"],["佔地為王","g-landking.html"],["劃線攻塔","g-gongta.html"],["上班偷打怪","g-tower.txt","office-monster-hunt/",["td_","td-"]],["小小魔劍士","g-swordsman.txt","little-mage-swordsman/",["idleRogue"]],["毛線織圖","g-wool.txt","yarn-weave/",["wool."]],["台灣大富翁","g-monopoly.txt","taiwan-monopoly/",["twrich_"]],["數織","g-nonogram.txt","nonogram/",["nonogram:"]],["曙光戰棋","g-tactics.txt","dawn-tactics/",["dawn-tactics"]]];
 const fr=$("gf"),bar=$("gb");let turn=0,now="";
 const pass=new Map(); // 通行碼 → 遊戲；每次開啟都換新的
 const clear=()=>{turn++;now="";fr.removeAttribute("src");fr.removeAttribute("sandbox");fr.removeAttribute("allow");fr.style.background=""};
@@ -59,7 +59,7 @@ bar.addEventListener("click",e=>{if(e.target.closest("button"))clear()},true);
 const add=(name,file,dir,pre)=>{const b=el("button",name);b.onclick=()=>{for(const x of bar.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);open(file,dir,pre)};bar.append(b);return b};
 for(const g of LIST)add(...g);
 // 選單分兩區：能連線的放前面，其餘（含朋友之後上架的新遊戲）都算單機
-{const ONLINE=["五子棋","象棋大小盤","跳棋","方塊對戰"],css=el("style","#gb b{flex-basis:100%;font-size:15px}#gb b+button~b{margin-top:10px}");document.head.append(css);
+{const ONLINE=["五子棋","象棋大小盤","跳棋","方塊對戰","佔地為王","劃線攻塔"],css=el("style","#gb b{flex-basis:100%;font-size:15px}#gb b+button~b{margin-top:10px}");document.head.append(css);
 const on=[...bar.children].filter(b=>ONLINE.includes(b.textContent));bar.prepend(el("b","可以連線"),...on,el("b","單機"))}
 
 // 朋友上架新遊戲：讀他網站首頁的遊戲連結，選單自動多出來。只收 games/ 底下的資料夾，名稱只當純文字
