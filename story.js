@@ -24,7 +24,8 @@ const DATA=[
  ["2026/12/31","❓ 遊戲玩法","每款遊戲上面都能看玩法"],
  ["2026/12/31","🎡 籤挑萬選","輪盤和數字抽籤，專治選擇障礙"],
  ["2026/12/31","🗞️ 新聞自己挑","每日報島有 11 個主題"],
- ["2026/12/31","🧹 清除資料","記帳、遊戲可以分開清"]]]
+ ["2026/12/31","🧹 清除資料","記帳、遊戲可以分開清"],
+ ["2026/12/31","📱 安卓返回","左右滑先退一層，不會直接關掉"]]]
 ];
 const css=el("style",`
 #story{position:fixed;left:0;right:0;top:0;bottom:var(--sh,80px);z-index:4;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#a9d8fb,#d9f0ff 45%,#fbeedd);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 20px}
