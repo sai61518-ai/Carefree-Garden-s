@@ -22,9 +22,9 @@ body:not(.home) main{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 #view .logo{width:66px!important;height:auto;flex:none;background:none;border:0;filter:drop-shadow(0 0 4px #fff)}
 @media(prefers-reduced-motion:reduce){#view.live .map{transition:none}}`;
 document.head.append(css);
-const I={f:{x:835,y:315,name:"每日一籤",left:"g",right:"m",down:"n"},n:{x:835,y:1080,name:"每日報島",up:"f"},m:{x:1390,y:405,name:"百萬富翁",left:"f"},g:{x:250,y:420,name:"遊戲島",right:"f"}};
-const SHORT={f:"抽籤",p:"忘憂林",m:"百萬富翁",g:"遊戲",n:"每日報島"};
-for(const [t,o,n] of [["p","寵物","忘憂林"],["m","記帳","百萬富翁"]]){const b=document.querySelector(`[data-t="${t}"]`);if(!b)continue;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())x.nodeValue=x.nodeValue.replace(o,n)}
+const I={f:{x:835,y:315,name:"籤挑萬選",left:"g",right:"m",down:"n"},n:{x:835,y:1080,name:"每日報島",up:"f"},m:{x:1390,y:405,name:"百萬富翁",left:"f"},g:{x:250,y:420,name:"遊戲島",right:"f"}};
+const SHORT={f:"籤挑萬選",p:"忘憂林",m:"百萬富翁",g:"遊戲",n:"每日報島"};
+for(const [t,o,n] of [["f","抽籤","籤挑萬選"],["p","寵物","忘憂林"],["m","記帳","百萬富翁"]]){const b=document.querySelector(`[data-t="${t}"]`);if(!b)continue;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())x.nodeValue=x.nodeValue.replace(o,n)}
 const h=document.getElementById("h"),ck=document.getElementById("ck"),dt=document.getElementById("dt"),gl=document.getElementById("gl");
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const view=mk("div");view.id="view";const map=mk("img","map");map.src="islands.jpg";map.alt="四座浮島";map.draggable=false;
