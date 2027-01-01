@@ -18,7 +18,7 @@ const css=document.createElement("style");css.textContent=`
 #n .ng button[aria-pressed=true]{background:#17397c;color:#fff}
 #n .ng button[aria-pressed=true]::before{content:"✓ "}
 #n .nb .na{background:none;border:0;color:#1f4f9e;text-decoration:underline;font-size:15px;min-height:44px;margin-top:8px;padding:0 12px}
-#n h3{font-size:24px;font-weight:400;color:#17397c;margin:0;padding:16px 2px 8px;scroll-margin-top:env(safe-area-inset-top,0px)}
+#n h3{font-size:24px;font-weight:400;color:#17397c;margin:0;padding:16px 2px 8px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 58px)}
 #n article{background:#fbfdff;border-radius:18px;padding:14px 16px 10px;margin:0 0 12px;box-shadow:0 3px 0 #a9cfe8}
 #n h4{font-size:20px;line-height:1.35;font-weight:400;color:#17397c;margin:6px 0}
 #n article p{margin:0;line-height:1.7;overflow-wrap:anywhere}
